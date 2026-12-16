@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioWeb - Médiathèque</title>
+    <link rel="stylesheet" href="mediatheque.css">
+</head>
+<body>
+    <header>
+        <h1>MediaTheque</h1>
+        <nav>
+            <a href="#IA">Intelligence Artificielle(IA)</a>
+            <a href="#InfoG">Informatique Generale</a>
+            <a href="#galerie">Galerie</a>
+        </nav>
+    </header>
+        <main id="main-body">
+            <aside>
+                <h2>Horaires d'ouverture</h2>
+                <ul>
+                    <li>Lundi : 8h - 17h</li>
+                    <li>Mardi : 8h - 17h</li>
+                    <li>Samedi : 9h - 13h</li>
+                </ul>
+            </aside>
+            <section id="main-section">
+                <h2>Découvrir nos domaines informatiques</h2>
+                <article class="produits">
+                    <section id="IA">
+                        <h2>IA</h2>
+                        <p>Debuter en IA</p>
+                        <img src="image2/IaBiginner.jpg" alt="Livre d'initiation à l'intelligence artificielle">
+                    </section>
+                    <section id="InfoG">
+                        <h2>Debut en informatique</h2>
+                        <p>Initiation a l'informatique</p>
+                        <img src="image2/initiationInfo.jpg"  alt="Initiation a l'informatique">
+                    </section>
+                </article>
+                <h2 id="galerie">Galerie</h2>
+                <ul class ="galerie">
+                    <li><img src="image2/IA2.jpg" alt="Debuter avec les base de l'IA"></li>
+                    <li><img src="image2/IA3.jpg" alt="Tous savoir sur les fondements de l'IA"></li>
+                    <li><img src="image2/R1.jpg" alt="Faite vos debut en Reseau et securite"></li>
+                    <li><img src="image2/R2.jpg" alt="Tous savoir sur les bases du reseau et securite informatique"></li>
+                    <li><img src="image2/SI1.jpg" alt="Debuter en Systeme Informatique"></li>
+                    <li><img src="image2/SI2.jpeg" alt="Tous savoir sur les bases des systemes informatique"></li>
+                </ul>
+                <section id="bibliotheque">
+                    <h2>Ma bibliothèque</h2>
+                    <input type="text" id="recherche" placeholder="Rechercher un livre...">
+                        <select id="categorie">
+                            <option value="">Toutes les catégories</option>
+                            <option value="Informatique">Informatique</option>
+                            <option value="Programmation">Programmation</option>
+                        </select>
+                        <button id="voir-favoris">Voir mes favoris</button>
+                        <button id="voir-tous">Voir tous les livres</button>
+                        <button id="mode-sombre">Activer le mode sombre</button>
+                    <p id="compteur"></p>
+                    <section id="liste-livres"></section>
+                </section>
+            </section>
+            
+        </main>
+    <footer>
+        <p>© 2026 - Ma Médiathèque</p>
+    </footer>
+    <script src="mediatheque.js"></script>
+</body>
+</html>
