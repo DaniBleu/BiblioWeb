@@ -115,6 +115,31 @@ aside {
     align-items: start;
 }
 
+#form-ajout-livre {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    align-items: end;
+    margin: 20px 0;
+    padding: 18px;
+    border: 1px solid #d0d5e2;
+    border-radius: 10px;
+    background: white;
+}
+
+#form-ajout-livre h3 {
+    grid-column: 1 / -1;
+}
+
+#form-ajout-livre label {
+    font-weight: 600;
+}
+
+#etat-api {
+    min-height: 1.5em;
+    margin: 8px 0;
+}
+
 #liste-livres > article {
     padding: 20px;
     border: 1px solid #ddd;
@@ -202,6 +227,11 @@ body.sombre #liste-livres > article {
     background-color: #2d2d2d;
     border-color: #555;
     color: #f5f5f5;
+}
+
+body.sombre #form-ajout-livre {
+    background-color: #2d2d2d;
+    border-color: #555;
 }
 
 /* Adaptation de la mise en page aux écrans larges */

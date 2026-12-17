@@ -83,6 +83,24 @@
                 </ul>
                 <section id="bibliotheque">
                     <h2>Ma bibliothèque</h2>
+                    <form id="form-ajout-livre">
+                        <h3>Ajouter un livre</h3>
+                        <label for="titre-livre">Titre</label>
+                        <input type="text" id="titre-livre" name="titre" placeholder="Titre du livre">
+                        <label for="auteur-livre">Auteur</label>
+                        <input type="text" id="auteur-livre" name="auteur" placeholder="Auteur">
+                        <label for="categorie-livre">Catégorie</label>
+                        <select id="categorie-livre" name="categorie">
+                            <option value="">Non classé</option>
+                            <option value="Littérature">Littérature</option>
+                            <option value="Informatique">Informatique</option>
+                            <option value="Programmation">Programmation</option>
+                        </select>
+                        <label for="annee-livre">Année de publication</label>
+                        <input type="number" id="annee-livre" name="annee" placeholder="2024">
+                        <button type="submit">Ajouter le livre</button>
+                    </form>
+                    <p id="etat-api" role="status" aria-live="polite"></p>
                     <input type="text" id="recherche" placeholder="Rechercher un livre...">
                         <select id="categorie">
                             <option value="">Toutes les catégories</option>

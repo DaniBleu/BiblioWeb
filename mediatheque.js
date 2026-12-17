@@ -1,9 +1,11 @@
 
 "use strict";
 
+const API_URL = "http://localhost:8080/api/livres";
 let livres = [];
 let livresFiltres = [];
 let favoris = JSON.parse(localStorage.getItem("favoris")) || [];
+let vueFavoris = false;
 
 let pageActuelle = 1;
 const livresParPage = 4;
@@ -15,6 +17,8 @@ const compteur = document.getElementById("compteur");
 const boutonVoirFavoris = document.getElementById("voir-favoris");
 const boutonVoirTous = document.getElementById("voir-tous");
 const boutonModeSombre = document.getElementById("mode-sombre");
+const formulaireAjout = document.getElementById("form-ajout-livre");
+const etatApi = document.getElementById("etat-api");
 let modeSombre = localStorage.getItem("modeSombre");
 
 if (modeSombre === "active") {
@@ -31,24 +35,15 @@ function sauvegarderFavoris() {
 
 //affichage de favoris
 function afficherFavoris() {
-
-    livresFiltres = livres.filter(function(livre) {
-        return favoris.includes(livre.id);
-    });
-
+    vueFavoris = true;
     pageActuelle = 1;
-    afficherPage();
-
+    filtrerLivres();
 }
 //affichage des favoris
 function afficherTousLesLivres() {
-
-    livresFiltres = livres;
-
+    vueFavoris = false;
     pageActuelle = 1;
-
-    afficherPage();
-
+    filtrerLivres();
 }
 // Fonction d'affichage des livres
 function afficherLivres(livresAAfficher) {
@@ -78,9 +73,11 @@ function afficherLivres(livresAAfficher) {
         auteur.textContent = "Auteur : " + livre.auteur;
         carte.appendChild(auteur);
 
-        const categorie = document.createElement("p");
-        categorie.textContent = "Catégorie : " + livre.categorie;
-        carte.appendChild(categorie);
+        if (livre.categorie) {
+            const categorie = document.createElement("p");
+            categorie.textContent = "Catégorie : " + livre.categorie;
+            carte.appendChild(categorie);
+        }
 
         const annee = document.createElement("p");
         annee.textContent = "Année : " + livre.annee;
@@ -118,9 +115,17 @@ function afficherLivres(livresAAfficher) {
             }
 
             sauvegarderFavoris();
-            afficherPage();
+            filtrerLivres();
 
         });
+
+        const boutonSupprimer = document.createElement("button");
+        boutonSupprimer.type = "button";
+        boutonSupprimer.textContent = "Supprimer";
+        boutonSupprimer.addEventListener("click", function() {
+            gererSuppressionLivre(livre);
+        });
+        carte.appendChild(boutonSupprimer);
 
         listeLivres.appendChild(carte);
     });
@@ -138,7 +143,7 @@ function afficherPage() {
 }
 
 function calculerNombrePages() {
-    return Math.ceil(livresFiltres.length / livresParPage);
+    return Math.max(1, Math.ceil(livresFiltres.length / livresParPage));
 }
 
 function afficherNavigation() {
@@ -185,13 +190,6 @@ listeLivres.appendChild(pagination);
 
 // Fonction de recherche et de filtrage
 function filtrerLivres() {
-
-    const anciensBoutons = listeLivres.querySelectorAll("button");
-
-    anciensBoutons.forEach(function(bouton) {
-        bouton.remove();
-    });
-
     const texte = champRecherche.value.toLowerCase();
     const categorieChoisie = champCategorie.value;
 
@@ -205,7 +203,8 @@ function filtrerLivres() {
         categorieChoisie === "" ||
         livre.categorie === categorieChoisie;
 
-        return correspondRecherche && correspondCategorie;
+        const estFavori = !vueFavoris || favoris.includes(livre.id);
+        return correspondRecherche && correspondCategorie && estFavori;
     });
 
     pageActuelle = 1;
@@ -232,46 +231,123 @@ boutonVoirTous.addEventListener("click", function() {
     afficherTousLesLivres();
 });
 
-async function chargerLivres() {
-
-    listeLivres.textContent = "Chargement des livres...";
-
+async function lireErreurApi(reponse) {
+    let probleme;
     try {
-        const reponse = await fetch("http://localhost:8080/api/livres");
+        probleme = await reponse.json();
+    } catch (erreurLecture) {
+        throw new Error("Erreur HTTP " + reponse.status);
+    }
+    throw new Error(probleme.detail || "Erreur HTTP " + reponse.status);
+}
 
-        if (!reponse.ok) {
-            throw new Error("Erreur HTTP : " + reponse.status);
-        }
+async function chargerLivres() {
+    const reponse = await fetch(API_URL);
+    if (!reponse.ok) {
+        await lireErreurApi(reponse);
+    }
+    return reponse.json();
+}
 
-        livres = await reponse.json();
-        livresFiltres = livres;
-
-        afficherPage();
-
-    }  catch (erreur) {
-
-    listeLivres.textContent = "";
-
-    const message = document.createElement("p");
-    message.textContent =
-        "Impossible de charger les livres. Veuillez réessayer.";
-
-    const bouton = document.createElement("button");
-    bouton.textContent = "Réessayer";
-
-    bouton.addEventListener("click", function() {
-        chargerLivres();
+async function ajouterLivre(livre) {
+    const reponse = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(livre)
     });
+    if (!reponse.ok) {
+        await lireErreurApi(reponse);
+    }
+    return reponse.json();
+}
 
+async function supprimerLivre(id) {
+    const reponse = await fetch(API_URL + "/" + encodeURIComponent(id), {
+        method: "DELETE"
+    });
+    if (!reponse.ok) {
+        await lireErreurApi(reponse);
+    }
+}
+
+function afficherErreurChargement(erreur) {
+    listeLivres.textContent = "";
+    const message = document.createElement("p");
+    message.textContent = "Impossible de charger les livres : " + erreur.message;
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.textContent = "Réessayer";
+    bouton.addEventListener("click", actualiserCatalogue);
     listeLivres.appendChild(message);
     listeLivres.appendChild(bouton);
+}
 
-    console.log("Erreur lors du chargement des livres :", erreur);
+async function actualiserCatalogue() {
+    etatApi.textContent = "";
+    listeLivres.textContent = "Chargement des livres...";
+    try {
+        livres = await chargerLivres();
+        filtrerLivres();
+        return true;
+    } catch (erreur) {
+        etatApi.textContent = "Le serveur API est indisponible ou a renvoyé une erreur.";
+        afficherErreurChargement(erreur);
+        return false;
+    }
 }
+
+async function gererAjoutLivre(evenement) {
+    evenement.preventDefault();
+    etatApi.textContent = "";
+    const formulaire = new FormData(formulaireAjout);
+    const livre = {
+        titre: formulaire.get("titre").trim(),
+        auteur: formulaire.get("auteur").trim(),
+        categorie: formulaire.get("categorie"),
+        annee: Number(formulaire.get("annee")),
+        disponible: true
+    };
+
+    try {
+        const livreCree = await ajouterLivre(livre);
+        livres.push(livreCree);
+        formulaireAjout.reset();
+        champRecherche.value = "";
+        champCategorie.value = "";
+        vueFavoris = false;
+        pageActuelle = Math.ceil(livres.length / livresParPage);
+        filtrerLivres();
+        etatApi.textContent = "Livre ajouté avec succès.";
+    } catch (erreur) {
+        etatApi.textContent = erreur.message;
+    }
 }
+
+async function gererSuppressionLivre(livre) {
+    if (!window.confirm("Supprimer le livre « " + livre.titre + " » ?")) {
+        return;
+    }
+
+    etatApi.textContent = "";
+    try {
+        await supprimerLivre(livre.id);
+        favoris = favoris.filter(function(id) {
+            return id !== livre.id;
+        });
+        sauvegarderFavoris();
+        const catalogueActualise = await actualiserCatalogue();
+        etatApi.textContent = catalogueActualise
+            ? "Livre supprimé."
+            : "Livre supprimé, mais le catalogue n'a pas pu être rechargé.";
+    } catch (erreur) {
+        etatApi.textContent = erreur.message;
+    }
+}
+
+formulaireAjout.addEventListener("submit", gererAjoutLivre);
 
 // Affichage initial de tous les livres
-chargerLivres();
+actualiserCatalogue();
 
 //Gestion du mode sombre
 boutonModeSombre.addEventListener("click", function() {
