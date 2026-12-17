@@ -78,6 +78,10 @@ function afficherLivres(livresAAfficher) {
         auteur.textContent = "Auteur : " + livre.auteur;
         carte.appendChild(auteur);
 
+        const categorie = document.createElement("p");
+        categorie.textContent = "Catégorie : " + livre.categorie;
+        carte.appendChild(categorie);
+
         const annee = document.createElement("p");
         annee.textContent = "Année : " + livre.annee;
         carte.appendChild(annee);
@@ -173,9 +177,9 @@ function afficherNavigation() {
     });
 
     pagination.appendChild(boutonPrecedent);
-    pagination.appendChild(boutonSuivant);
+pagination.appendChild(boutonSuivant);
 
-    listeLivres.appendChild(pagination);
+listeLivres.appendChild(pagination);
 
 }
 
@@ -197,7 +201,9 @@ function filtrerLivres() {
             livre.titre.toLowerCase().includes(texte) ||
             livre.auteur.toLowerCase().includes(texte);
 
-        const correspondCategorie = true;
+        const correspondCategorie =
+        categorieChoisie === "" ||
+        livre.categorie === categorieChoisie;
 
         return correspondRecherche && correspondCategorie;
     });

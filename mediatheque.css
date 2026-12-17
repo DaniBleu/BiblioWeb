@@ -237,3 +237,193 @@ footer {
         justify-content: center;
     }
 }
+
+
+/* Design des boutons de la bibliothèque */
+#bibliotheque button {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #3f51b5;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+/* Effet au survol */
+#bibliotheque button:hover {
+    background-color: #283593;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(63, 81, 181, 0.25);
+}
+
+/* Effet lors du clic */
+#bibliotheque button:active {
+    transform: scale(0.97);
+}
+
+/* Espacement entre les boutons */
+#bibliotheque button {
+    margin: 8px 5px;
+}
+
+/* Boutons en mode sombre */
+body.sombre #bibliotheque button {
+    background-color: #444;
+    color: white;
+    border: 1px solid #777;
+}
+
+body.sombre #bibliotheque button:hover {
+    background-color: #555;
+}
+
+
+/* Design des champs de recherche et de sélection */
+#bibliotheque input,
+#bibliotheque select {
+    padding: 11px 14px;
+    border: 1px solid #d0d5e2;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #333333;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+/* Largeur des champs */
+#bibliotheque input {
+    width: 260px;
+    max-width: 100%;
+}
+
+#bibliotheque select {
+    min-width: 190px;
+    cursor: pointer;
+}
+
+/* Effet lorsque l'utilisateur sélectionne un champ */
+#bibliotheque input:focus,
+#bibliotheque select:focus {
+    border-color: #3f51b5;
+    box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.15);
+}
+
+/* Apparence du texte indicatif */
+#bibliotheque input::placeholder {
+    color: #999999;
+}
+
+/* Adaptation au mode sombre */
+body.sombre #bibliotheque input,
+body.sombre #bibliotheque select {
+    background-color: #2d2d2d;
+    color: #f5f5f5;
+    border-color: #666666;
+}
+
+body.sombre #bibliotheque input::placeholder {
+    color: #bbbbbb;
+}
+
+/* Adaptation aux petits écrans */
+@media (max-width: 600px) {
+    #bibliotheque input,
+    #bibliotheque select {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    #bibliotheque button {
+        width: 100%;
+        margin: 5px 0;
+    }
+}
+
+/* Design de la section Horaires d'ouverture */
+#horaires {
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+#horaires h2 {
+    color: #3f51b5;
+    margin-bottom: 20px;
+    font-size: 20px;
+}
+
+/* Suppression des puces et espacement */
+#horaires ul {
+    list-style: none;
+}
+
+#horaires li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #eeeeee;
+}
+
+/* Mise en forme des jours */
+#horaires .jour {
+    font-weight: 600;
+    color: #333333;
+}
+
+/* Mise en forme des horaires */
+#horaires .heure {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+}
+
+#horaires .ouvert {
+    background-color: #e8f5e9;
+    color: #2e7d32;
+}
+
+#horaires .ferme {
+    background-color: #ffebee;
+    color: #c62828;
+}
+
+/* Message de bienvenue */
+#horaires .message-horaires {
+    margin-top: 20px;
+    color: #666666;
+    text-align: center;
+    font-style: italic;
+}
+
+/* Adaptation au mode sombre */
+body.sombre #horaires {
+    background-color: #2d2d2d;
+}
+
+body.sombre #horaires h2,
+body.sombre #horaires .jour,
+body.sombre #horaires .message-horaires {
+    color: #f5f5f5;
+}
+
+body.sombre #horaires li {
+    border-bottom-color: #555555;
+}
+
+body.sombre #horaires .ouvert {
+    background-color: #1b5e20;
+    color: #c8e6c9;
+}
+
+body.sombre #horaires .ferme {
+    background-color: #7f1d1d;
+    color: #ffcdd2;
+}
