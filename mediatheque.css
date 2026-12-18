@@ -102,10 +102,33 @@ aside {
     object-fit: cover;
     border-radius: 10px;
     box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .galerie li {
     list-style: none;
+    transition: transform 0.25s ease;
+}
+
+.galerie li:hover {
+    position: relative;
+    z-index: 1;
+}
+
+.galerie li:hover img {
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .galerie img,
+    .galerie li {
+        transition: none;
+    }
+
+    .galerie li:hover img {
+        transform: none;
+    }
 }
 
 #liste-livres {
@@ -287,6 +310,26 @@ footer {
     background-color: #283593;
     transform: translateY(-2px);
     box-shadow: 0 4px 10px rgba(63, 81, 181, 0.25);
+}
+
+#bibliotheque .bouton-favori {
+    background-color: #f9a825;
+    color: #2b2100;
+}
+
+#bibliotheque .bouton-favori:hover {
+    background-color: #f57f17;
+    box-shadow: 0 4px 10px rgba(245, 127, 23, 0.25);
+}
+
+#bibliotheque .bouton-supprimer {
+    background-color: #d32f2f;
+    color: #fff;
+}
+
+#bibliotheque .bouton-supprimer:hover {
+    background-color: #b71c1c;
+    box-shadow: 0 4px 10px rgba(211, 47, 47, 0.25);
 }
 
 /* Effet lors du clic */

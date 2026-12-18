@@ -92,6 +92,7 @@ function afficherLivres(livresAAfficher) {
         carte.appendChild(disponibilite);
 
         const boutonFavori = document.createElement("button");
+        boutonFavori.classList.add("bouton-favori");
         if (favoris.includes(livre.id)) {
             boutonFavori.textContent = "Retirer des favoris";
         } else {
@@ -120,6 +121,7 @@ function afficherLivres(livresAAfficher) {
         });
 
         const boutonSupprimer = document.createElement("button");
+        boutonSupprimer.classList.add("bouton-supprimer");
         boutonSupprimer.type = "button";
         boutonSupprimer.textContent = "Supprimer";
         boutonSupprimer.addEventListener("click", function() {
