@@ -1,16 +1,18 @@
-
 "use strict";
 
-const API_URL = "http://localhost:8080/api/livres";
+const API_URL = "/api/livres";
+const livresParPage = 4;
 let livres = [];
-let livresFiltres = [];
 let favoris = JSON.parse(localStorage.getItem("favoris")) || [];
 let vueFavoris = false;
-
-let pageActuelle = 1;
-const livresParPage = 4;
+let pageActuelle = 0;
+let totalPages = 0;
+let totalLivres = 0;
+let derniereRequete = 0;
+let temporisateurRecherche;
 
 const listeLivres = document.getElementById("liste-livres");
+const navigationPages = document.getElementById("pagination");
 const champRecherche = document.getElementById("recherche");
 const champCategorie = document.getElementById("categorie");
 const compteur = document.getElementById("compteur");
@@ -19,39 +21,19 @@ const boutonVoirTous = document.getElementById("voir-tous");
 const boutonModeSombre = document.getElementById("mode-sombre");
 const formulaireAjout = document.getElementById("form-ajout-livre");
 const etatApi = document.getElementById("etat-api");
-let modeSombre = localStorage.getItem("modeSombre");
 
-if (modeSombre === "active") {
+if (localStorage.getItem("modeSombre") === "active") {
     document.body.classList.add("sombre");
-}
-if (modeSombre === "active") {
     boutonModeSombre.textContent = "Désactiver le mode sombre";
 }
 
-//enregistrement des favoris
 function sauvegarderFavoris() {
     localStorage.setItem("favoris", JSON.stringify(favoris));
 }
 
-//affichage de favoris
-function afficherFavoris() {
-    vueFavoris = true;
-    pageActuelle = 1;
-    filtrerLivres();
-}
-//affichage des favoris
-function afficherTousLesLivres() {
-    vueFavoris = false;
-    pageActuelle = 1;
-    filtrerLivres();
-}
-// Fonction d'affichage des livres
 function afficherLivres(livresAAfficher) {
-
     listeLivres.textContent = "";
-
-    compteur.textContent =
-        livresAAfficher.length + " livre(s) affiché(s)";
+    compteur.textContent = totalLivres + " livre(s) au total";
 
     if (livresAAfficher.length === 0) {
         const message = document.createElement("p");
@@ -61,7 +43,6 @@ function afficherLivres(livresAAfficher) {
     }
 
     livresAAfficher.forEach(function(livre) {
-
         const carte = document.createElement("article");
         carte.classList.add("livre");
 
@@ -84,41 +65,27 @@ function afficherLivres(livresAAfficher) {
         carte.appendChild(annee);
 
         const disponibilite = document.createElement("p");
-
-        disponibilite.textContent = livre.disponible
-            ? "Disponible"
-            : "Non disponible";
-
+        disponibilite.textContent = livre.disponible ? "Disponible" : "Non disponible";
         carte.appendChild(disponibilite);
 
         const boutonFavori = document.createElement("button");
         boutonFavori.classList.add("bouton-favori");
-        if (favoris.includes(livre.id)) {
-            boutonFavori.textContent = "Retirer des favoris";
-        } else {
-            boutonFavori.textContent = "Ajouter aux favoris";
-        }
-
-        carte.appendChild(boutonFavori);
-
+        boutonFavori.type = "button";
+        boutonFavori.textContent = favoris.includes(livre.id)
+            ? "Retirer des favoris"
+            : "Ajouter aux favoris";
         boutonFavori.addEventListener("click", function() {
-
             if (favoris.includes(livre.id)) {
-
                 favoris = favoris.filter(function(id) {
                     return id !== livre.id;
                 });
-
             } else {
-
                 favoris.push(livre.id);
-
             }
-
             sauvegarderFavoris();
-            filtrerLivres();
-
+            actualiserCatalogue(pageActuelle);
         });
+        carte.appendChild(boutonFavori);
 
         const boutonSupprimer = document.createElement("button");
         boutonSupprimer.classList.add("bouton-supprimer");
@@ -132,106 +99,37 @@ function afficherLivres(livresAAfficher) {
         listeLivres.appendChild(carte);
     });
 }
-//affichage de pagination
-function afficherPage() {
-
-    const debut = (pageActuelle - 1) * livresParPage;
-    const fin = debut + livresParPage;
-
-    const livresDeLaPage = livresFiltres.slice(debut, fin);
-
-    afficherLivres(livresDeLaPage);
-    afficherNavigation();
-}
-
-function calculerNombrePages() {
-    return Math.max(1, Math.ceil(livresFiltres.length / livresParPage));
-}
 
 function afficherNavigation() {
-
-    const pagination = document.createElement("div");
-    pagination.classList.add("pagination");
+    navigationPages.textContent = "";
 
     const boutonPrecedent = document.createElement("button");
-
+    boutonPrecedent.type = "button";
     boutonPrecedent.textContent = "Précédent";
-
-    boutonPrecedent.disabled = pageActuelle === 1;
-
+    boutonPrecedent.disabled = pageActuelle <= 0;
     boutonPrecedent.addEventListener("click", function() {
-
-        if (pageActuelle > 1) {
-            pageActuelle--;
-            afficherPage();
+        if (pageActuelle > 0) {
+            actualiserCatalogue(pageActuelle - 1);
         }
-
     });
+
+    const indicationPage = document.createElement("span");
+    indicationPage.textContent = totalPages === 0
+        ? "Page 0 sur 0"
+        : "Page " + (pageActuelle + 1) + " sur " + totalPages;
+
     const boutonSuivant = document.createElement("button");
-
+    boutonSuivant.type = "button";
     boutonSuivant.textContent = "Suivant";
-
-    boutonSuivant.disabled =
-        pageActuelle === calculerNombrePages();
-
+    boutonSuivant.disabled = totalPages === 0 || pageActuelle >= totalPages - 1;
     boutonSuivant.addEventListener("click", function() {
-
-        if (pageActuelle < calculerNombrePages()) {
-            pageActuelle++;
-            afficherPage();
+        if (pageActuelle < totalPages - 1) {
+            actualiserCatalogue(pageActuelle + 1);
         }
-
     });
 
-    pagination.appendChild(boutonPrecedent);
-pagination.appendChild(boutonSuivant);
-
-listeLivres.appendChild(pagination);
-
+    navigationPages.append(boutonPrecedent, indicationPage, boutonSuivant);
 }
-
-// Fonction de recherche et de filtrage
-function filtrerLivres() {
-    const texte = champRecherche.value.toLowerCase();
-    const categorieChoisie = champCategorie.value;
-
-    livresFiltres = livres.filter(function(livre) {
-
-        const correspondRecherche =
-            livre.titre.toLowerCase().includes(texte) ||
-            livre.auteur.toLowerCase().includes(texte);
-
-        const correspondCategorie =
-        categorieChoisie === "" ||
-        livre.categorie === categorieChoisie;
-
-        const estFavori = !vueFavoris || favoris.includes(livre.id);
-        return correspondRecherche && correspondCategorie && estFavori;
-    });
-
-    pageActuelle = 1;
-    afficherPage();
-}
-
-// Détection de la saisie dans le champ de recherche
-champRecherche.addEventListener("input", function() {
-    filtrerLivres();
-});
-
-// Détection du changement de catégorie
-champCategorie.addEventListener("change", function() {
-    filtrerLivres();
-});
-
-// Détection du clic sur le bouton des favoris
-boutonVoirFavoris.addEventListener("click", function() {
-    afficherFavoris();
-});
-
-//detection du bouton afficher les favoris
-boutonVoirTous.addEventListener("click", function() {
-    afficherTousLesLivres();
-});
 
 async function lireErreurApi(reponse) {
     let probleme;
@@ -243,57 +141,86 @@ async function lireErreurApi(reponse) {
     throw new Error(probleme.detail || "Erreur HTTP " + reponse.status);
 }
 
-async function chargerLivres() {
-    const reponse = await fetch(API_URL);
+async function chargerLivres(page) {
+    const parametres = new URLSearchParams({
+        page: String(page),
+        size: String(livresParPage),
+        sort: "titre"
+    });
+    const recherche = champRecherche.value.trim();
+    const categorie = champCategorie.value;
+
+    if (recherche) {
+        parametres.set("recherche", recherche);
+    }
+    if (categorie) {
+        parametres.set("categorie", categorie);
+    }
+    if (vueFavoris) {
+        parametres.set("ids", favoris.join(","));
+    }
+
+    const reponse = await fetch(API_URL + "?" + parametres.toString());
     if (!reponse.ok) {
         await lireErreurApi(reponse);
     }
     return reponse.json();
-}
-
-async function ajouterLivre(livre) {
-    const reponse = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(livre)
-    });
-    if (!reponse.ok) {
-        await lireErreurApi(reponse);
-    }
-    return reponse.json();
-}
-
-async function supprimerLivre(id) {
-    const reponse = await fetch(API_URL + "/" + encodeURIComponent(id), {
-        method: "DELETE"
-    });
-    if (!reponse.ok) {
-        await lireErreurApi(reponse);
-    }
 }
 
 function afficherErreurChargement(erreur) {
     listeLivres.textContent = "";
+    compteur.textContent = "";
+    navigationPages.textContent = "";
+
     const message = document.createElement("p");
     message.textContent = "Impossible de charger les livres : " + erreur.message;
     const bouton = document.createElement("button");
     bouton.type = "button";
     bouton.textContent = "Réessayer";
-    bouton.addEventListener("click", actualiserCatalogue);
-    listeLivres.appendChild(message);
-    listeLivres.appendChild(bouton);
+    bouton.addEventListener("click", function() {
+        actualiserCatalogue(pageActuelle);
+    });
+    listeLivres.append(message, bouton);
 }
 
-async function actualiserCatalogue() {
+async function actualiserCatalogue(page) {
+    const numeroRequete = ++derniereRequete;
     etatApi.textContent = "";
     listeLivres.textContent = "Chargement des livres...";
+    navigationPages.textContent = "";
+
+    if (vueFavoris && favoris.length === 0) {
+        livres = [];
+        pageActuelle = 0;
+        totalPages = 0;
+        totalLivres = 0;
+        afficherLivres(livres);
+        afficherNavigation();
+        return true;
+    }
+
     try {
-        livres = await chargerLivres();
-        filtrerLivres();
+        const resultat = await chargerLivres(page);
+        if (numeroRequete !== derniereRequete) {
+            return false;
+        }
+
+        if (resultat.totalPages > 0 && page >= resultat.totalPages) {
+            return actualiserCatalogue(resultat.totalPages - 1);
+        }
+
+        livres = resultat.contenu;
+        pageActuelle = resultat.page;
+        totalPages = resultat.totalPages;
+        totalLivres = resultat.total;
+        afficherLivres(livres);
+        afficherNavigation();
         return true;
     } catch (erreur) {
-        etatApi.textContent = "Le serveur API est indisponible ou a renvoyé une erreur.";
-        afficherErreurChargement(erreur);
+        if (numeroRequete === derniereRequete) {
+            etatApi.textContent = "Le serveur API est indisponible ou a renvoyé une erreur.";
+            afficherErreurChargement(erreur);
+        }
         return false;
     }
 }
@@ -311,14 +238,20 @@ async function gererAjoutLivre(evenement) {
     };
 
     try {
-        const livreCree = await ajouterLivre(livre);
-        livres.push(livreCree);
+        const reponse = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(livre)
+        });
+        if (!reponse.ok) {
+            await lireErreurApi(reponse);
+        }
+        await reponse.json();
         formulaireAjout.reset();
         champRecherche.value = "";
         champCategorie.value = "";
         vueFavoris = false;
-        pageActuelle = Math.ceil(livres.length / livresParPage);
-        filtrerLivres();
+        await actualiserCatalogue(0);
         etatApi.textContent = "Livre ajouté avec succès.";
     } catch (erreur) {
         etatApi.textContent = erreur.message;
@@ -332,12 +265,17 @@ async function gererSuppressionLivre(livre) {
 
     etatApi.textContent = "";
     try {
-        await supprimerLivre(livre.id);
+        const reponse = await fetch(API_URL + "/" + encodeURIComponent(livre.id), {
+            method: "DELETE"
+        });
+        if (!reponse.ok) {
+            await lireErreurApi(reponse);
+        }
         favoris = favoris.filter(function(id) {
             return id !== livre.id;
         });
         sauvegarderFavoris();
-        const catalogueActualise = await actualiserCatalogue();
+        const catalogueActualise = await actualiserCatalogue(pageActuelle);
         etatApi.textContent = catalogueActualise
             ? "Livre supprimé."
             : "Livre supprimé, mais le catalogue n'a pas pu être rechargé.";
@@ -346,31 +284,35 @@ async function gererSuppressionLivre(livre) {
     }
 }
 
+champRecherche.addEventListener("input", function() {
+    clearTimeout(temporisateurRecherche);
+    temporisateurRecherche = setTimeout(function() {
+        actualiserCatalogue(0);
+    }, 250);
+});
+
+champCategorie.addEventListener("change", function() {
+    actualiserCatalogue(0);
+});
+
+boutonVoirFavoris.addEventListener("click", function() {
+    vueFavoris = true;
+    actualiserCatalogue(0);
+});
+
+boutonVoirTous.addEventListener("click", function() {
+    vueFavoris = false;
+    actualiserCatalogue(0);
+});
+
 formulaireAjout.addEventListener("submit", gererAjoutLivre);
+actualiserCatalogue(0);
 
-// Affichage initial de tous les livres
-actualiserCatalogue();
-
-//Gestion du mode sombre
 boutonModeSombre.addEventListener("click", function() {
-
     document.body.classList.toggle("sombre");
-
-    if (document.body.classList.contains("sombre")) {
-        localStorage.setItem("modeSombre", "active");
-    } else {
-        localStorage.setItem("modeSombre", "inactif");
-    }
-    if (document.body.classList.contains("sombre")) {
-
-        localStorage.setItem("modeSombre", "active");
-        boutonModeSombre.textContent = "Désactiver le mode sombre";
-
-    } else {
-
-        localStorage.setItem("modeSombre", "inactif");
-        boutonModeSombre.textContent = "Activer le mode sombre";
-
-    }
-
+    const modeActif = document.body.classList.contains("sombre");
+    localStorage.setItem("modeSombre", modeActif ? "active" : "inactif");
+    boutonModeSombre.textContent = modeActif
+        ? "Désactiver le mode sombre"
+        : "Activer le mode sombre";
 });
