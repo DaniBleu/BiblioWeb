@@ -510,3 +510,64 @@ body.sombre #horaires .ferme {
     background-color: #7f1d1d;
     color: #ffcdd2;
 }
+
+#zone-authentification {
+    display: flex;
+    align-items: center;
+}
+
+#form-connexion {
+    display: grid;
+    grid-template-columns: auto minmax(140px, 1fr);
+    gap: 6px 10px;
+    align-items: center;
+    max-width: 430px;
+    padding: 10px;
+    border-radius: 8px;
+    background: white;
+    color: #333;
+}
+
+#form-connexion input {
+    min-width: 0;
+    padding: 6px 8px;
+}
+
+#form-connexion button,
+#identite-connectee button {
+    grid-column: 1 / -1;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: #f9a825;
+    color: #2b2100;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#form-connexion #etat-authentification {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #333;
+}
+
+#identite-connectee {
+    display: grid;
+    gap: 6px;
+    justify-items: end;
+}
+
+#form-connexion[hidden],
+#form-ajout-livre[hidden],
+#identite-connectee[hidden] {
+    display: none;
+}
+
+body.sombre #form-connexion {
+    background: #2d2d2d;
+    color: #f5f5f5;
+}
+
+body.sombre #form-connexion #etat-authentification {
+    color: #f5f5f5;
+}

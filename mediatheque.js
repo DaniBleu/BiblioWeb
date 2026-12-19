@@ -1,15 +1,18 @@
 "use strict";
 
 const API_URL = "/api/livres";
+const AUTH_URL = "/api/auth";
+const CLE_JETON = "biblioweb.jeton";
 const livresParPage = 4;
 let livres = [];
-let favoris = JSON.parse(localStorage.getItem("favoris")) || [];
 let vueFavoris = false;
 let pageActuelle = 0;
 let totalPages = 0;
 let totalLivres = 0;
 let derniereRequete = 0;
 let temporisateurRecherche;
+let jetonEnMemoire = null;
+let identiteCourante = null;
 
 const listeLivres = document.getElementById("liste-livres");
 const navigationPages = document.getElementById("pagination");
@@ -21,14 +24,140 @@ const boutonVoirTous = document.getElementById("voir-tous");
 const boutonModeSombre = document.getElementById("mode-sombre");
 const formulaireAjout = document.getElementById("form-ajout-livre");
 const etatApi = document.getElementById("etat-api");
+const formulaireConnexion = document.getElementById("form-connexion");
+const identiteConnectee = document.getElementById("identite-connectee");
+const texteIdentite = document.getElementById("texte-identite");
+const etatAuthentification = document.getElementById("etat-authentification");
+const boutonDeconnexion = document.getElementById("deconnexion");
 
-if (localStorage.getItem("modeSombre") === "active") {
+function signalerErreurStockage() {
+    const message = "Le stockage local est indisponible : la session ne sera pas conservée après fermeture.";
+    etatAuthentification.textContent = message;
+}
+
+function lireStockage(cle) {
+    try {
+        return localStorage.getItem(cle);
+    } catch (erreur) {
+        signalerErreurStockage();
+        return null;
+    }
+}
+
+function ecrireStockage(cle, valeur) {
+    try {
+        localStorage.setItem(cle, valeur);
+        return true;
+    } catch (erreur) {
+        signalerErreurStockage();
+        return false;
+    }
+}
+
+function supprimerStockage(cle) {
+    try {
+        localStorage.removeItem(cle);
+    } catch (erreur) {
+        signalerErreurStockage();
+    }
+}
+
+function chargerFavoris() {
+    const valeur = lireStockage("favoris");
+    if (!valeur) {
+        return [];
+    }
+    try {
+        const resultat = JSON.parse(valeur);
+        return Array.isArray(resultat) ? resultat : [];
+    } catch (erreur) {
+        etatApi.textContent = "Les favoris enregistrés sont illisibles.";
+        return [];
+    }
+}
+
+let favoris = chargerFavoris();
+
+if (lireStockage("modeSombre") === "active") {
     document.body.classList.add("sombre");
     boutonModeSombre.textContent = "Désactiver le mode sombre";
 }
 
 function sauvegarderFavoris() {
-    localStorage.setItem("favoris", JSON.stringify(favoris));
+    ecrireStockage("favoris", JSON.stringify(favoris));
+}
+
+function lireJeton() {
+    return lireStockage(CLE_JETON) || jetonEnMemoire;
+}
+
+function decoderCharge(jeton) {
+    const segment = jeton.split(".")[1];
+    if (!segment) {
+        throw new Error("Jeton mal formé");
+    }
+    const base64 = segment.replace(/-/g, "+").replace(/_/g, "/");
+    const rempli = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const octets = atob(rempli);
+    const encodeUri = Array.from(octets, caractere =>
+        "%" + caractere.charCodeAt(0).toString(16).padStart(2, "0")
+    ).join("");
+    return JSON.parse(decodeURIComponent(encodeUri));
+}
+
+function stockerJeton(jeton) {
+    jetonEnMemoire = jeton;
+    return ecrireStockage(CLE_JETON, jeton);
+}
+
+function effacerJeton() {
+    jetonEnMemoire = null;
+    supprimerStockage(CLE_JETON);
+    identiteCourante = null;
+    formulaireConnexion.hidden = false;
+    identiteConnectee.hidden = true;
+    formulaireAjout.hidden = true;
+}
+
+function estAdministrateur() {
+    return Boolean(identiteCourante && identiteCourante.roles.includes("ADMIN"));
+}
+
+function actualiserIdentite() {
+    const jeton = lireJeton();
+    if (!jeton) {
+        identiteCourante = null;
+        formulaireConnexion.hidden = false;
+        identiteConnectee.hidden = true;
+        formulaireAjout.hidden = true;
+        return;
+    }
+
+    try {
+        const charge = decoderCharge(jeton);
+        if (typeof charge.exp !== "number" || charge.exp * 1000 <= Date.now()) {
+            deconnecter("Session expirée, reconnectez-vous.", false);
+            return;
+        }
+        identiteCourante = {
+            email: charge.sub,
+            roles: Array.isArray(charge.roles) ? charge.roles : []
+        };
+        texteIdentite.textContent = identiteCourante.email + " — " + identiteCourante.roles.join(", ");
+        formulaireConnexion.hidden = true;
+        identiteConnectee.hidden = false;
+        formulaireAjout.hidden = !estAdministrateur();
+    } catch (erreur) {
+        deconnecter("Session invalide, reconnectez-vous.", false);
+    }
+}
+
+function deconnecter(message, recharger = true) {
+    effacerJeton();
+    etatAuthentification.textContent = message;
+    if (recharger) {
+        void actualiserCatalogue(0);
+    }
 }
 
 function afficherLivres(livresAAfficher) {
@@ -87,14 +216,16 @@ function afficherLivres(livresAAfficher) {
         });
         carte.appendChild(boutonFavori);
 
-        const boutonSupprimer = document.createElement("button");
-        boutonSupprimer.classList.add("bouton-supprimer");
-        boutonSupprimer.type = "button";
-        boutonSupprimer.textContent = "Supprimer";
-        boutonSupprimer.addEventListener("click", function() {
-            gererSuppressionLivre(livre);
-        });
-        carte.appendChild(boutonSupprimer);
+        if (estAdministrateur()) {
+            const boutonSupprimer = document.createElement("button");
+            boutonSupprimer.classList.add("bouton-supprimer");
+            boutonSupprimer.type = "button";
+            boutonSupprimer.textContent = "Supprimer";
+            boutonSupprimer.addEventListener("click", function() {
+                gererSuppressionLivre(livre);
+            });
+            carte.appendChild(boutonSupprimer);
+        }
 
         listeLivres.appendChild(carte);
     });
@@ -132,13 +263,46 @@ function afficherNavigation() {
 }
 
 async function lireErreurApi(reponse) {
-    let probleme;
     try {
-        probleme = await reponse.json();
+        const probleme = await reponse.json();
+        return probleme.detail || "Erreur HTTP " + reponse.status;
     } catch (erreurLecture) {
-        throw new Error("Erreur HTTP " + reponse.status);
+        return "Erreur HTTP " + reponse.status;
     }
-    throw new Error(probleme.detail || "Erreur HTTP " + reponse.status);
+}
+
+async function appelerApi(url, options = {}) {
+    const { sansJeton = false, ...optionsFetch } = options;
+    const entetes = new Headers(optionsFetch.headers || {});
+    const jeton = sansJeton ? null : lireJeton();
+
+    if (jeton) {
+        let charge;
+        try {
+            charge = decoderCharge(jeton);
+        } catch (erreur) {
+            deconnecter("Session invalide, reconnectez-vous.");
+            throw new Error("Session invalide, reconnectez-vous.");
+        }
+        if (typeof charge.exp !== "number" || charge.exp * 1000 <= Date.now()) {
+            deconnecter("Session expirée, reconnectez-vous.");
+            throw new Error("Session expirée, reconnectez-vous.");
+        }
+        entetes.set("Authorization", "Bearer " + jeton);
+    }
+
+    const reponse = await fetch(url, { ...optionsFetch, headers: entetes });
+    if (reponse.status === 401 && !sansJeton) {
+        deconnecter("Session expirée, reconnectez-vous.");
+        throw new Error("Session expirée, reconnectez-vous.");
+    }
+    if (reponse.status === 403) {
+        throw new Error("Accès refusé : droits insuffisants.");
+    }
+    if (!reponse.ok) {
+        throw new Error(await lireErreurApi(reponse));
+    }
+    return reponse;
 }
 
 async function chargerLivres(page) {
@@ -160,10 +324,7 @@ async function chargerLivres(page) {
         parametres.set("ids", favoris.join(","));
     }
 
-    const reponse = await fetch(API_URL + "?" + parametres.toString());
-    if (!reponse.ok) {
-        await lireErreurApi(reponse);
-    }
+    const reponse = await appelerApi(API_URL + "?" + parametres.toString());
     return reponse.json();
 }
 
@@ -238,14 +399,11 @@ async function gererAjoutLivre(evenement) {
     };
 
     try {
-        const reponse = await fetch(API_URL, {
+        const reponse = await appelerApi(API_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(livre)
         });
-        if (!reponse.ok) {
-            await lireErreurApi(reponse);
-        }
         await reponse.json();
         formulaireAjout.reset();
         champRecherche.value = "";
@@ -265,12 +423,9 @@ async function gererSuppressionLivre(livre) {
 
     etatApi.textContent = "";
     try {
-        const reponse = await fetch(API_URL + "/" + encodeURIComponent(livre.id), {
+        await appelerApi(API_URL + "/" + encodeURIComponent(livre.id), {
             method: "DELETE"
         });
-        if (!reponse.ok) {
-            await lireErreurApi(reponse);
-        }
         favoris = favoris.filter(function(id) {
             return id !== livre.id;
         });
@@ -283,6 +438,44 @@ async function gererSuppressionLivre(livre) {
         etatApi.textContent = erreur.message;
     }
 }
+
+formulaireConnexion.addEventListener("submit", async function(evenement) {
+    evenement.preventDefault();
+    etatAuthentification.textContent = "";
+    const donnees = new FormData(formulaireConnexion);
+
+    try {
+        const reponse = await appelerApi(AUTH_URL + "/connexion", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: donnees.get("email"),
+                motDePasse: donnees.get("motDePasse")
+            }),
+            sansJeton: true
+        });
+        const resultat = await reponse.json();
+        if (typeof resultat.token !== "string" || resultat.type !== "Bearer") {
+            throw new Error("La réponse de connexion est invalide.");
+        }
+        const conserve = stockerJeton(resultat.token);
+        actualiserIdentite();
+        if (!identiteCourante) {
+            return;
+        }
+        etatAuthentification.textContent = conserve
+            ? "Connexion réussie."
+            : "Connexion active jusqu'à la fermeture de cette page.";
+        formulaireConnexion.reset();
+        await actualiserCatalogue(0);
+    } catch (erreur) {
+        etatAuthentification.textContent = erreur.message;
+    }
+});
+
+boutonDeconnexion.addEventListener("click", function() {
+    deconnecter("Vous êtes déconnecté.");
+});
 
 champRecherche.addEventListener("input", function() {
     clearTimeout(temporisateurRecherche);
@@ -306,12 +499,13 @@ boutonVoirTous.addEventListener("click", function() {
 });
 
 formulaireAjout.addEventListener("submit", gererAjoutLivre);
+actualiserIdentite();
 actualiserCatalogue(0);
 
 boutonModeSombre.addEventListener("click", function() {
     document.body.classList.toggle("sombre");
     const modeActif = document.body.classList.contains("sombre");
-    localStorage.setItem("modeSombre", modeActif ? "active" : "inactif");
+    ecrireStockage("modeSombre", modeActif ? "active" : "inactif");
     boutonModeSombre.textContent = modeActif
         ? "Désactiver le mode sombre"
         : "Activer le mode sombre";

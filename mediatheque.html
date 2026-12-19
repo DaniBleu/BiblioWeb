@@ -14,6 +14,20 @@
             <a href="#InfoG">Informatique Generale</a>
             <a href="#galerie">Galerie</a>
         </nav>
+        <section id="zone-authentification" aria-label="Compte utilisateur">
+            <form id="form-connexion">
+                <label for="email-connexion">Email</label>
+                <input type="email" id="email-connexion" name="email" autocomplete="username" required>
+                <label for="mot-de-passe-connexion">Mot de passe</label>
+                <input type="password" id="mot-de-passe-connexion" name="motDePasse" autocomplete="current-password" required>
+                <button type="submit">Connexion</button>
+                <p id="etat-authentification" role="status" aria-live="polite"></p>
+            </form>
+            <div id="identite-connectee" hidden>
+                <span id="texte-identite"></span>
+                <button id="deconnexion" type="button">Déconnexion</button>
+            </div>
+        </section>
     </header>
         <main id="main-body">
             
@@ -83,7 +97,7 @@
                 </ul>
                 <section id="bibliotheque">
                     <h2>Ma bibliothèque</h2>
-                    <form id="form-ajout-livre">
+                    <form id="form-ajout-livre" hidden>
                         <h3>Ajouter un livre</h3>
                         <label for="titre-livre">Titre</label>
                         <input type="text" id="titre-livre" name="titre" placeholder="Titre du livre">
